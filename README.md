@@ -56,6 +56,7 @@ cd <repository folder>
 git switch preview
 Copy-Item .env.example .env
 dotnet restore BuildingOps.slnx
+dotnet tool restore
 cd src/web
 npm.cmd ci
 cd ../..
@@ -66,24 +67,38 @@ When VS Code asks *"Do you want to install the recommended extensions?"*, click 
 
 ## 3. Run it locally
 
-| What | Command (from the repository folder) | Check |
-|---|---|---|
-| Database + cache | `podman compose up -d db cache` | `podman compose ps` shows both running |
-| API | `dotnet run --project src/api` | Open the URL printed in the terminal + `/health` |
-| Web app | `cd src/web` then `npm.cmd run dev` | http://localhost:3000 |
-| Whole stack in containers | `podman compose up --build` | http://localhost:3000 and http://localhost:8080/health |
-| Stop containers | `podman compose down` | Add `-v` to also delete the database data |
+### Run the API locally (first time only)
 
-Tests and checks (the same ones CI runs):
+`dotnet run` does **not** read the `.env` file. Compose passes `.env` values only to the
+containers, so the API running on your machine needs its own connection string.
+Use the same database name, user and password as your `.env`.
+
+**Option A: user-secrets (recommended, set once).** Stored in your user profile, outside the repo:
 
 ```powershell
-dotnet build BuildingOps.slnx
-dotnet test BuildingOps.slnx
-cd src/web
-npm.cmd run lint
-npm.cmd run build
-cd ../..
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=buildingops;Username=buildingops_admin;Password=local-dev-only-change-me" --project src/api
+dotnet user-secrets list --project src/api
 ```
+
+**Option B: environment variable (this terminal only).** Lost when the terminal closes:
+
+```powershell
+$env:ConnectionStrings__Default = "Host=localhost;Port=5432;Database=buildingops;Username=buildingops_admin;Password=local-dev-only-change-me"
+```
+
+The password above is the local-only default from `.env.example`; if you changed `.env`, use your value.
+Never put the connection string in `appsettings*.json`.
+
+Then start the database and the API:
+
+```powershell
+podman compose up -d db cache
+dotnet run --project src/api
+```
+
+If the connection string is missing, the API stops at startup with a message pointing here.
+On a fresh database the log shows one `fail ... __EFMigrationsHistory` line before
+`Applying migration`. That is expected and appears only once.
 
 ## 4. How we work with Git
 
