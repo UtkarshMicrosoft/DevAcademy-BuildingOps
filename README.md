@@ -100,6 +100,79 @@ If the connection string is missing, the API stops at startup with a message poi
 On a fresh database the log shows one `fail ... __EFMigrationsHistory` line before
 `Applying migration`. That is expected and appears only once.
 
+### Run the web app locally (first time only)
+
+The web app signs users in with **Microsoft Entra ID** and then calls the API for them.
+It is a *backend-for-frontend*: the Entra tokens stay on the server inside an encrypted,
+HttpOnly cookie and never reach the browser.
+
+**1. Register the web app in Entra** (once per tenant). In the [Microsoft Entra admin center](https://entra.microsoft.com):
+
+1. **App registrations > New registration.** Name: `BuildingOps Web`. Supported account types: *Accounts in this organizational directory only*.
+2. Redirect URI: platform **Web**, value `http://localhost:3000/api/auth/callback/microsoft-entra-id`. Click **Register**.
+3. **Authentication > Add URI** under *Web*: `http://localhost:3000/signed-out` (Entra returns here after sign-out). **Save**.
+4. **Certificates & secrets > New client secret.** Copy the **Value** now; it is shown only once.
+5. **API permissions > Add a permission > My APIs >** your API registration **> access_as_user > Add permissions**, then **Grant admin consent**.
+6. From **Overview**, copy the **Application (client) ID** and the **Directory (tenant) ID**.
+
+**2. Create `src/web/.env.local`** (git-ignored, never commit it):
+
+```powershell
+cd src/web
+Copy-Item .env.example .env.local
+npx.cmd auth secret
+```
+
+`npx auth secret` writes a random `AUTH_SECRET` into `.env.local`. Open `.env.local` and fill in the rest:
+
+| Setting | Value |
+|---|---|
+| `AUTH_MICROSOFT_ENTRA_ID_ID` | Application (client) ID of **BuildingOps Web** |
+| `AUTH_MICROSOFT_ENTRA_ID_SECRET` | The client secret **Value** from step 4 |
+| `AUTH_MICROSOFT_ENTRA_ID_ISSUER` | `https://login.microsoftonline.com/<Directory (tenant) ID>/v2.0` |
+| `API_SCOPE` | `api://<API client ID>/access_as_user` |
+| `API_BASE_URL` | `http://localhost:5062` |
+| `APP_BASE_URL` | `http://localhost:3000` |
+
+**3. Start everything** (three terminals, from the repository root):
+
+```powershell
+# Terminal 1: database and cache
+podman compose up -d db cache
+
+# Terminal 2: API on http://localhost:5062
+dotnet run --project src/api
+
+# Terminal 3: web app on http://localhost:3000
+cd src/web
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open <http://localhost:3000>. You are sent to the sign-in page; sign in with one of the demo
+users (for example `ana@<your tenant domain>`). Each demo user must exist in your Entra tenant
+with the same email as in the seed data.
+
+**4. Check that it works**
+
+| Sign in as | Expected |
+|---|---|
+| Ana (Resident) | Overview and Buildings show **Aurora Residence** only; unit 4B is marked *Your home* |
+| Mihai (Building manager) | Both buildings |
+| Radu (Administrator) | Both buildings; role shown as Administrator |
+| A tenant user who is not in the seed | "Your account has not been invited yet." |
+| Anyone, after **Sign out** | Entra signs you out and you land on "You're signed out"; opening `/` asks you to sign in again |
+
+In the browser developer tools (**F12 > Application**), *Local storage* and *Session storage* are empty and
+the only BuildingOps cookies are `authjs.*` cookies marked **HttpOnly**. No token is visible to JavaScript.
+
+**Common problems**
+
+- *"... is not set. Add it to src/web/.env.local"*: a setting is missing; restart `npm run dev` after editing `.env.local`.
+- *"We can't reach BuildingOps right now"*: the API is not running, or `API_BASE_URL` is wrong.
+- Entra error **AADSTS50011** (redirect URI mismatch): the redirect URI in step 1.2 must match exactly.
+- Entra error **AADSTS65001** (consent): grant admin consent in step 1.5.
+
 ## 4. How we work with Git
 
 - `preview` is the integration trunk and the **default branch**. `main` is the release line and receives one release pull request from `preview` every week.
