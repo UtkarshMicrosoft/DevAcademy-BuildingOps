@@ -119,11 +119,13 @@ HttpOnly cookie and never reach the browser.
 
 ```powershell
 cd src/web
-Copy-Item .env.example .env.local
-npx.cmd auth secret
+Copy-Item [.env](coworker-file://synth-onedrive%3Ab!Kz8Zbc8fJEGSvQKhJm2sbcuCWEtF5rZFjisuZ6oocAU1kWWyqc7sTrX6v1kY7UAy%3A01AJD265UWDBYHKPHA5JFY26KO2CMA5TJE/.env).example [.env](coworker-file://synth-onedrive%3Ab!Kz8Zbc8fJEGSvQKhJm2sbcuCWEtF5rZFjisuZ6oocAU1kWWyqc7sTrX6v1kY7UAy%3A01AJD265UWDBYHKPHA5JFY26KO2CMA5TJE/.env).local
+node -e "console.log(require('crypto').randomBytes(33).toString('base64'))"
 ```
 
-`npx auth secret` writes a random `AUTH_SECRET` into `.env.local`. Open `.env.local` and fill in the rest:
+The last command prints a random value. Paste it after `AUTH_SECRET=` in `.env.local`
+(`npx auth secret` does the same, but it downloads a package from the public npm registry,
+which the corporate network blocks). Then fill in the rest:
 
 | Setting | Value |
 |---|---|
