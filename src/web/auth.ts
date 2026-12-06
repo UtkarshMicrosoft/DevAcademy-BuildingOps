@@ -25,7 +25,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
       // Use only the ID token claims. The default also downloads the profile photo from
       // Microsoft Graph, which our API token is not valid for.
       profile(profile) {
-        const claims = profile as Record<string, unknown>;
+                const claims = profile as unknown as Record<string, unknown>;
         return {
           id: String(claims.sub),
           name: typeof claims.name === "string" ? claims.name : null,
