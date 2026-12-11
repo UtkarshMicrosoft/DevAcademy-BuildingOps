@@ -33,6 +33,7 @@ export async function refreshAccessToken(refreshToken: string): Promise<Refreshe
       scope: requestedScopes(),
     }),
     cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
   });
 
   const body = (await response.json()) as {
