@@ -58,12 +58,14 @@ export function ApiUnavailable({ status }: { status: number }) {
       icon={<PlugIcon className="size-6" />}
       title="We can't reach BuildingOps right now."
       actions={
-        <Link
-          href="/"
-          className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800"
-        >
-          Try again
-        </Link>
+        <form action="/" method="get">
+          <button
+            type="submit"
+            className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-slate-800"
+          >
+            Try again
+          </button>
+        </form>
       }
     >
       {status === 0
