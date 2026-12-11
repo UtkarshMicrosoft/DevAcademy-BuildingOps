@@ -4,6 +4,6 @@
 export { auth as proxy } from "@/auth";
 
 export const config = {
-  // Everything except the Auth.js routes, Next.js internals and static files
-  matcher: ["/((?!api/auth|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  // Sign-out must bypass session refresh, even when the session is invalid.
+  matcher: ["/((?!signout/?$|api/auth|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };
