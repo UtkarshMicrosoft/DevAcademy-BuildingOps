@@ -26,6 +26,8 @@ public static class AppClaims
 
     public const string BuildingScope = "app_building";  // "Role:buildingId" 
 
+    public const string UnitScope = "app_unit";          // unitId, for Residents 
+
 } 
 
  

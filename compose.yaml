@@ -55,6 +55,14 @@ services:
       dockerfile: infra/Dockerfile.web
     environment:
       API_BASE_URL: "http://api:8080"
+      APP_BASE_URL: "http://localhost:3000"
+      AUTH_TRUST_HOST: "true"
+      # Entra settings for the web app: put them in .env (never commit it)
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      AUTH_MICROSOFT_ENTRA_ID_ID: ${AUTH_MICROSOFT_ENTRA_ID_ID:-}
+      AUTH_MICROSOFT_ENTRA_ID_SECRET: ${AUTH_MICROSOFT_ENTRA_ID_SECRET:-}
+      AUTH_MICROSOFT_ENTRA_ID_ISSUER: ${AUTH_MICROSOFT_ENTRA_ID_ISSUER:-}
+      API_SCOPE: ${API_SCOPE:-}
     ports:
       - "3000:3000"
     depends_on:

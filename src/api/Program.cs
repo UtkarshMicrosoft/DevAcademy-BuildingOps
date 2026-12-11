@@ -18,9 +18,16 @@ var builder = WebApplication.CreateBuilder(args);
 
 // ---- 1. Register services (dependency injection container) ---- 
 
-builder.Services.AddDbContext<AppDbContext>(o => 
+var connectionString = builder.Configuration.GetConnectionString("Default");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "ConnectionStrings:Default is not set. dotnet run does not read the .env file. " +
+        "Set it with user-secrets or the ConnectionStrings__Default environment variable. " +
+        "See 'Run the API locally' in README.md.");
+}
 
-    o.UseNpgsql(builder.Configuration.GetConnectionString("Default"))); 
+builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connectionString));
 
 builder.Services.AddBuildingOpsAuth(builder.Configuration); 
 
