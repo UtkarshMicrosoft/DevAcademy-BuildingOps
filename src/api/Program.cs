@@ -1,20 +1,20 @@
-using System.Text.Json.Serialization; 
+using System.Text.Json.Serialization;
 
-using Api.Modules.Buildings; 
+using Api.Modules.Buildings;
 
-using Api.Modules.Identity; 
+using Api.Modules.Identity;
 
-using Api.Shared.Auth; 
+using Api.Shared.Auth;
 
-using Api.Shared.Persistence; 
+using Api.Shared.Persistence;
 
-using Microsoft.EntityFrameworkCore; 
+using Microsoft.EntityFrameworkCore;
 
- 
 
-var builder = WebApplication.CreateBuilder(args); 
 
- 
+var builder = WebApplication.CreateBuilder(args);
+
+
 
 // ---- 1. Register services (dependency injection container) ---- 
 
@@ -29,62 +29,62 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(connectionString));
 
-builder.Services.AddBuildingOpsAuth(builder.Configuration); 
+builder.Services.AddBuildingOpsAuth(builder.Configuration);
 
 builder.Services.AddValidation();                       // runs [Required], [Range]... automatically 
 
 builder.Services.AddProblemDetails();                   // standard error format 
 
-builder.Services.AddOpenApi(); 
+builder.Services.AddOpenApi();
 
-builder.Services.ConfigureHttpJsonOptions(o => 
+builder.Services.ConfigureHttpJsonOptions(o =>
 
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter())); // "Apartment" instead of 0 
 
- 
 
-var app = builder.Build(); 
 
- 
+var app = builder.Build();
+
+
 
 // ---- 2. Middleware pipeline (order matters!) ---- 
 
-app.UseExceptionHandler(); 
+app.UseExceptionHandler();
 
-app.UseStatusCodePages(); 
+app.UseStatusCodePages();
 
-if (app.Environment.IsDevelopment()) 
+if (app.Environment.IsDevelopment())
 
-{ 
+{
 
     app.MapOpenApi().AllowAnonymous();                  // /openapi/v1.json (development only) 
 
-    await DemoData.SeedAsync(app.Services); 
+    await DemoData.SeedAsync(app.Services);
 
-} 
+}
 
 app.UseAuthentication();                                // who are you? 
 
 app.UseAuthorization();                                 // may you do this? 
 
- 
+
 
 // ---- 3. Endpoints ---- 
 
-app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous(); 
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 
- 
 
-var api = app.MapGroup("/api/v1").RequireAuthorization(); 
 
-api.MapMeEndpoints(); 
+var api = app.MapGroup("/api/v1").RequireAuthorization();
 
-api.MapBuildingEndpoints(); 
+api.MapMeEndpoints();
 
- 
+api.MapBuildingEndpoints();
 
-app.Run(); 
 
- 
 
-public partial class Program { }           
+app.Run();
+
+
+
+public partial class Program { }

@@ -13,3 +13,11 @@ indent_size = 4
 
 [*.md]
 trim_trailing_whitespace = false
+
+# Shared is the established namespace for this C# API.
+[src/api/Shared/**/*.cs]
+dotnet_diagnostic.CA1716.severity = none
+
+# EF-generated migrations retain their generated array expressions.
+[src/api/Shared/Persistence/Migrations/*.cs]
+dotnet_diagnostic.CA1861.severity = none
