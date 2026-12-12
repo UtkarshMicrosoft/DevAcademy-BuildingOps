@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <!-- OPS-C03: built-in .NET analyzers and code style checked on every build -->
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- OPS-C03: exact package versions in packages.lock.json (repeatable builds, cache key) -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+
+    <!-- OPS-C07: fail restore on High (NU1903) and Critical (NU1904) vulnerable packages, including transitive ones -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>high</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>
+  </PropertyGroup>
+</Project>

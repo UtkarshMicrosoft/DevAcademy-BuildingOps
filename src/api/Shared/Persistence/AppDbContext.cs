@@ -1,101 +1,101 @@
-using Api.Modules.Buildings; 
+using Api.Modules.Buildings;
 
-using Api.Modules.Identity; 
+using Api.Modules.Identity;
 
-using Microsoft.EntityFrameworkCore; 
+using Microsoft.EntityFrameworkCore;
 
- 
 
-namespace Api.Shared.Persistence; 
 
- 
+namespace Api.Shared.Persistence;
 
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options) 
 
-{ 
 
-    public DbSet<Building> Buildings => Set<Building>(); 
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 
-    public DbSet<Floor> Floors => Set<Floor>(); 
+{
 
-    public DbSet<Unit> Units => Set<Unit>(); 
+    public DbSet<Building> Buildings => Set<Building>();
 
-    public DbSet<Person> Persons => Set<Person>(); 
+    public DbSet<Floor> Floors => Set<Floor>();
 
-    public DbSet<UserAccount> UserAccounts => Set<UserAccount>(); 
+    public DbSet<Unit> Units => Set<Unit>();
 
-    public DbSet<RoleAssignment> RoleAssignments => Set<RoleAssignment>(); 
+    public DbSet<Person> Persons => Set<Person>();
 
- 
+    public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
 
-    protected override void OnModelCreating(ModelBuilder b) 
+    public DbSet<RoleAssignment> RoleAssignments => Set<RoleAssignment>();
 
-    { 
 
-        b.Entity<Building>(e => 
 
-        { 
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
 
-            e.Property(x => x.Name).HasMaxLength(100); 
+    {
 
-            e.Property(x => x.Address).HasMaxLength(200); 
+        modelBuilder.Entity<Building>(e =>
 
-            e.HasIndex(x => x.Name).IsUnique(); 
+        {
 
-        }); 
+            e.Property(x => x.Name).HasMaxLength(100);
 
-        b.Entity<Floor>(e => 
+            e.Property(x => x.Address).HasMaxLength(200);
 
-        { 
+            e.HasIndex(x => x.Name).IsUnique();
 
-            e.Property(x => x.Label).HasMaxLength(50); 
+        });
+
+        modelBuilder.Entity<Floor>(e =>
+
+        {
+
+            e.Property(x => x.Label).HasMaxLength(50);
 
             e.HasIndex(x => new { x.BuildingId, x.Level }).IsUnique();   // no duplicate floor 4 
 
-        }); 
+        });
 
-        b.Entity<Unit>(e => 
+        modelBuilder.Entity<Unit>(e =>
 
-        { 
+        {
 
-            e.Property(x => x.Number).HasMaxLength(20); 
+            e.Property(x => x.Number).HasMaxLength(20);
 
             e.Property(x => x.Type).HasConversion<string>().HasMaxLength(20); // store "Apartment", not 0 
 
-            e.Property(x => x.AreaM2).HasPrecision(8, 2); 
+            e.Property(x => x.AreaM2).HasPrecision(8, 2);
 
-            e.HasIndex(x => new { x.FloorId, x.Number }).IsUnique(); 
+            e.HasIndex(x => new { x.FloorId, x.Number }).IsUnique();
 
-        }); 
+        });
 
-        b.Entity<Person>(e => e.Property(x => x.FullName).HasMaxLength(150)); 
+        modelBuilder.Entity<Person>(e => e.Property(x => x.FullName).HasMaxLength(150));
 
-        b.Entity<UserAccount>(e => 
+        modelBuilder.Entity<UserAccount>(e =>
 
-        { 
+        {
 
-            e.Property(x => x.Email).HasMaxLength(254); 
+            e.Property(x => x.Email).HasMaxLength(254);
 
-            e.HasIndex(x => x.Email).IsUnique(); 
+            e.HasIndex(x => x.Email).IsUnique();
 
-            e.HasIndex(x => x.EntraObjectId).IsUnique(); 
+            e.HasIndex(x => x.EntraObjectId).IsUnique();
 
-            e.HasOne(x => x.Person).WithOne().HasForeignKey<UserAccount>(x => x.PersonId); 
+            e.HasOne(x => x.Person).WithOne().HasForeignKey<UserAccount>(x => x.PersonId);
 
-        }); 
+        });
 
-        b.Entity<RoleAssignment>(e => 
+        modelBuilder.Entity<RoleAssignment>(e =>
 
-        { 
+        {
 
-            e.Property(x => x.Role).HasMaxLength(30); 
+            e.Property(x => x.Role).HasMaxLength(30);
 
-            e.HasOne<Building>().WithMany().HasForeignKey(x => x.BuildingId); 
+            e.HasOne<Building>().WithMany().HasForeignKey(x => x.BuildingId);
 
-            e.HasOne<Unit>().WithMany().HasForeignKey(x => x.UnitId); 
+            e.HasOne<Unit>().WithMany().HasForeignKey(x => x.UnitId);
 
-        }); 
+        });
 
-    } 
+    }
 
-} 
+}
