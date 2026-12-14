@@ -10,8 +10,8 @@ public class AccessRulesTests
     [InlineData(Roles.Resident, false)]
     [InlineData(Roles.Technician, false)]
     public void ManagingBuildingRequiresManagerAssignmentForThatBuilding(
-    string role,
-    bool expected)
+        string role,
+        bool expected)
     {
         var assignedBuildingId = Guid.NewGuid();
         var otherBuildingId = Guid.NewGuid();
