@@ -1,61 +1,61 @@
-using System.Security.Claims; 
+using System.Security.Claims;
 
-using Api.Shared.Auth; 
+using Api.Shared.Auth;
 
-using Api.Shared.Persistence; 
+using Api.Shared.Persistence;
 
-using Microsoft.AspNetCore.Http.HttpResults; 
+using Microsoft.AspNetCore.Http.HttpResults;
 
-using Microsoft.EntityFrameworkCore; 
+using Microsoft.EntityFrameworkCore;
 
- 
 
-namespace Api.Modules.Identity; 
 
- 
+namespace Api.Modules.Identity;
 
-public sealed record RoleDto(string Role, Guid? BuildingId, Guid? UnitId); 
 
-public sealed record MeResponse(Guid Id, string FullName, string Email, List<RoleDto> Roles); 
 
- 
+public sealed record RoleDto(string Role, Guid? BuildingId, Guid? UnitId);
 
-public static class MeEndpoints 
+public sealed record MeResponse(Guid Id, string FullName, string Email, List<RoleDto> Roles);
 
-{ 
 
-    public static RouteGroupBuilder MapMeEndpoints(this RouteGroupBuilder api) 
 
-    { 
+public static class MeEndpoints
 
-        api.MapGet("/me", GetMe).WithTags("Identity"); 
+{
 
-        return api; 
+    public static RouteGroupBuilder MapMeEndpoints(this RouteGroupBuilder api)
 
-    } 
+    {
 
- 
+        api.MapGet("/me", GetMe).WithTags("Identity");
 
-    static async Task<Results<Ok<MeResponse>, NotFound>> GetMe( 
+        return api;
 
-        ClaimsPrincipal user, AppDbContext db, CancellationToken ct) 
+    }
 
-    { 
 
-        var id = Guid.Parse(user.FindFirstValue(AppClaims.UserAccountId)!); 
 
-        var me = await db.UserAccounts.AsNoTracking() 
+    static async Task<Results<Ok<MeResponse>, NotFound>> GetMe(
 
-            .Where(a => a.Id == id) 
+        ClaimsPrincipal user, AppDbContext db, CancellationToken ct)
 
-            .Select(a => new MeResponse(a.Id, a.Person.FullName, a.Email, 
+    {
 
-                a.RoleAssignments.Select(r => new RoleDto(r.Role, r.BuildingId, r.UnitId)).ToList())) 
+        var id = Guid.Parse(user.FindFirstValue(AppClaims.UserAccountId)!);
 
-            .SingleOrDefaultAsync(ct); 
+        var me = await db.UserAccounts.AsNoTracking()
 
-        return me is null ? TypedResults.NotFound() : TypedResults.Ok(me); 
+            .Where(a => a.Id == id)
 
-    } 
+            .Select(a => new MeResponse(a.Id, a.Person.FullName, a.Email,
+
+                a.RoleAssignments.Select(r => new RoleDto(r.Role, r.BuildingId, r.UnitId)).ToList()))
+
+            .SingleOrDefaultAsync(ct);
+
+        return me is null ? TypedResults.NotFound() : TypedResults.Ok(me);
+
+    }
 
 }

@@ -1,32 +1,32 @@
-using Microsoft.AspNetCore.Authentication; 
+using Microsoft.AspNetCore.Authentication;
 
-using Microsoft.AspNetCore.Authorization; 
+using Microsoft.AspNetCore.Authorization;
 
-using Microsoft.Identity.Web; 
+using Microsoft.Identity.Web;
 
- 
 
-namespace Api.Shared.Auth; 
 
- 
+namespace Api.Shared.Auth;
 
-public static class AuthSetup 
 
-{ 
 
-    public static IServiceCollection AddBuildingOpsAuth(this IServiceCollection services, IConfiguration config) 
+public static class AuthSetup
 
-    { 
+{
+
+    public static IServiceCollection AddBuildingOpsAuth(this IServiceCollection services, IConfiguration config)
+
+    {
 
         // Validates Entra v2 tokens: signature, issuer (your tenant), audience (your API), expiry 
 
-        services.AddMicrosoftIdentityWebApiAuthentication(config, "AzureAd"); 
+        services.AddMicrosoftIdentityWebApiAuthentication(config, "AzureAd");
 
-        services.AddScoped<IClaimsTransformation, AppClaimsTransformation>(); 
+        services.AddScoped<IClaimsTransformation, AppClaimsTransformation>();
 
- 
 
-        var signedInAppUser = new AuthorizationPolicyBuilder() 
+
+        var signedInAppUser = new AuthorizationPolicyBuilder()
 
             .RequireAuthenticatedUser()              // valid Entra token 
 
@@ -34,22 +34,22 @@ public static class AuthSetup
 
             .RequireClaim(AppClaims.UserAccountId)   // has an active account in OUR database 
 
-            .Build(); 
+            .Build();
 
- 
 
-        services.AddAuthorizationBuilder() 
 
-            .SetDefaultPolicy(signedInAppUser) 
+        services.AddAuthorizationBuilder()
+
+            .SetDefaultPolicy(signedInAppUser)
 
             .SetFallbackPolicy(signedInAppUser)      // deny by default (SEC-03) 
 
-            .AddPolicy(Policies.Administrator, p => p.RequireRole(Roles.Administrator)); 
+            .AddPolicy(Policies.Administrator, p => p.RequireRole(Roles.Administrator));
 
- 
 
-        return services; 
 
-    } 
+        return services;
+
+    }
 
 }

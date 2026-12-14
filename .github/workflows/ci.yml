@@ -1,8 +1,6 @@
-# Continuous integration: runs on every pull request into preview or main.
-# After the first run, mark the jobs "api", "web" and "containers" as required
-# status checks in the branch rulesets (Settings > Rules > Rulesets).
-# Still to add by the OPS track: migration check on a fresh PostgreSQL,
-# secret scanning (Gitleaks), image scanning, publishing images.
+# Continuous integration (OPS-C03).
+# Configure api, database, web and containers as required status checks
+# after their first successful runs.
 
 name: ci
 
@@ -20,21 +18,123 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
 jobs:
   api:
     name: api
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
-      - name: Restore
-        run: dotnet restore BuildingOps.slnx
-      - name: Build
-        run: dotnet build BuildingOps.slnx --configuration Release --no-restore
-      - name: Test
-        run: dotnet test BuildingOps.slnx --configuration Release --no-build
+          cache: true
+          cache-dependency-path: "**/packages.lock.json"
+
+      - name: Restore with vulnerability audit
+        run: dotnet restore BuildingOps.slnx --locked-mode
+
+      - name: Check formatting and code style
+        run: dotnet format BuildingOps.slnx --verify-no-changes --no-restore
+
+      - name: Build with analyzers
+        run: dotnet build BuildingOps.slnx --configuration Release --no-restore -warnaserror
+
+      - name: Unit tests
+        run: >-
+          dotnet test tests/Api.UnitTests/Api.UnitTests.csproj
+          --configuration Release
+          --no-build
+          --logger trx
+          --results-directory TestResults
+
+      - name: Keep unit test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-unit-test-results
+          path: TestResults
+
+  database:
+    name: database
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: docker.io/library/postgres:18
+        env:
+          POSTGRES_DB: buildingops_ci
+          POSTGRES_USER: ci_admin
+          POSTGRES_PASSWORD: ci-only-throwaway
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U ci_admin -d buildingops_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      # Synthetic credentials for this disposable CI service only.
+      ConnectionStrings__Default: "Host=localhost;Port=5432;Database=buildingops_ci;Username=ci_admin;Password=ci-only-throwaway"
+      TEST_DATABASE: "Host=localhost;Port=5432;Database=buildingops_ci;Username=ci_admin;Password=ci-only-throwaway"
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: "**/packages.lock.json"
+
+      - name: Restore packages and EF tooling
+        run: |
+          dotnet restore BuildingOps.slnx --locked-mode
+          dotnet tool restore
+
+      - name: Check for missing migrations
+        run: >-
+          dotnet ef migrations has-pending-model-changes
+          --project src/api
+          --startup-project src/api
+
+      - name: Apply migrations to the empty database
+        run: >-
+          dotnet ef database update
+          --project src/api
+          --startup-project src/api
+
+      - name: Apply migrations again
+        run: >-
+          dotnet ef database update
+          --project src/api
+          --startup-project src/api
+
+      - name: Generate idempotent migration SQL
+        run: |
+          mkdir -p artifacts
+          dotnet ef migrations script --idempotent --project src/api --startup-project src/api --output artifacts/migrations.sql
+
+      - name: Integration tests
+        run: >-
+          dotnet test tests/Api.IntegrationTests/Api.IntegrationTests.csproj
+          --configuration Release
+          --no-restore
+          --logger trx
+          --results-directory TestResults
+
+      - name: Keep migration SQL and test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: database-evidence
+          path: |
+            artifacts/migrations.sql
+            TestResults
 
   web:
     name: web
@@ -42,17 +142,25 @@ jobs:
     defaults:
       run:
         working-directory: src/web
+
     steps:
       - uses: actions/checkout@v7
+
       - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
           cache-dependency-path: src/web/package-lock.json
+
       - name: Install
         run: npm ci
+
       - name: Lint
         run: npm run lint
+
+      - name: Test
+        run: npm test
+
       - name: Build
         run: npm run build
 
@@ -61,7 +169,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+
       - name: Build API image
         run: docker build --file infra/Dockerfile.api --tag buildingops-api:ci .
+
       - name: Build web image
         run: docker build --file infra/Dockerfile.web --tag buildingops-web:ci .

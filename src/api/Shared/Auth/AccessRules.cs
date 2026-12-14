@@ -1,39 +1,39 @@
-using System.Security.Claims; 
+using System.Security.Claims;
 
- 
 
-namespace Api.Shared.Auth; 
 
- 
+namespace Api.Shared.Auth;
 
-public static class AccessRules 
 
-{ 
 
-    public static bool IsAdmin(this ClaimsPrincipal user) => user.IsInRole(Roles.Administrator); 
+public static class AccessRules
 
- 
+{
 
-    public static Guid[] VisibleBuildingIds(this ClaimsPrincipal user) => 
+    public static bool IsAdmin(this ClaimsPrincipal user) => user.IsInRole(Roles.Administrator);
 
-        user.FindAll(AppClaims.BuildingScope) 
 
-            .Select(c => Guid.Parse(c.Value.Split(':')[1])) 
 
-            .Distinct() 
+    public static Guid[] VisibleBuildingIds(this ClaimsPrincipal user) =>
 
-            .ToArray(); 
+        user.FindAll(AppClaims.BuildingScope)
 
- 
+            .Select(c => Guid.Parse(c.Value.Split(':')[1]))
 
-    public static bool CanSeeBuilding(this ClaimsPrincipal user, Guid buildingId) => 
+            .Distinct()
 
-        user.IsAdmin() || user.VisibleBuildingIds().Contains(buildingId); 
+            .ToArray();
 
- 
 
-    public static bool CanManageBuilding(this ClaimsPrincipal user, Guid buildingId) => 
 
-        user.IsAdmin() || user.HasClaim(AppClaims.BuildingScope, $"{Roles.BuildingManager}:{buildingId}"); 
+    public static bool CanSeeBuilding(this ClaimsPrincipal user, Guid buildingId) =>
 
-} 
+        user.IsAdmin() || user.VisibleBuildingIds().Contains(buildingId);
+
+
+
+    public static bool CanManageBuilding(this ClaimsPrincipal user, Guid buildingId) =>
+
+        user.IsAdmin() || user.HasClaim(AppClaims.BuildingScope, $"{Roles.BuildingManager}:{buildingId}");
+
+}
