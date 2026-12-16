@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 
 var builder = WebApplication.CreateBuilder(args);
+var runDemoAccountBackfill = args.Contains("--backfill-demo-entra-object-ids", StringComparer.OrdinalIgnoreCase);
 
 
 
@@ -63,6 +64,11 @@ if (app.Environment.IsDevelopment())
 
 }
 
+if (runDemoAccountBackfill)
+{
+    await DemoAccountProvisioning.ApplyConfiguredLinksAsync(app.Services);
+    return;
+}
 app.UseAuthentication();                                // who are you? 
 
 app.UseAuthorization();                                 // may you do this? 

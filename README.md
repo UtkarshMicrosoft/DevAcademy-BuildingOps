@@ -119,7 +119,7 @@ HttpOnly cookie and never reach the browser.
 
 ```powershell
 cd src/web
-Copy-Item [.env](coworker-file://synth-onedrive%3Ab!Kz8Zbc8fJEGSvQKhJm2sbcuCWEtF5rZFjisuZ6oocAU1kWWyqc7sTrX6v1kY7UAy%3A01AJD265UWDBYHKPHA5JFY26KO2CMA5TJE/.env).example [.env](coworker-file://synth-onedrive%3Ab!Kz8Zbc8fJEGSvQKhJm2sbcuCWEtF5rZFjisuZ6oocAU1kWWyqc7sTrX6v1kY7UAy%3A01AJD265UWDBYHKPHA5JFY26KO2CMA5TJE/.env).local
+Copy-Item .env.example .env.local
 node -e "console.log(require('crypto').randomBytes(33).toString('base64'))"
 ```
 
@@ -136,7 +136,24 @@ which the corporate network blocks). Then fill in the rest:
 | `API_BASE_URL` | `http://localhost:5062` |
 | `APP_BASE_URL` | `http://localhost:3000` |
 
-**3. Start everything** (three terminals, from the repository root):
+**3. Configure trusted demo account links** (required). In Entra, open each demo user and copy the **Object ID** (not email, UPN or display name). Then set API user-secrets:
+
+```powershell
+dotnet user-secrets set "Seed:DemoEntraObjectIds:Radu" "<object-id-of-radu>" --project src/api
+dotnet user-secrets set "Seed:DemoEntraObjectIds:Mihai" "<object-id-of-mihai>" --project src/api
+dotnet user-secrets set "Seed:DemoEntraObjectIds:Ioana" "<object-id-of-ioana>" --project src/api
+dotnet user-secrets set "Seed:DemoEntraObjectIds:Ana" "<object-id-of-ana>" --project src/api
+```
+
+For an existing local database seeded before these values were configured, run the explicit backfill command once:
+
+```powershell
+dotnet run --project src/api -- --backfill-demo-entra-object-ids
+```
+
+The backfill links only unlinked accounts and fails safely on duplicate/conflicting links.
+
+**4. Start everything** (three terminals, from the repository root):
 
 ```powershell
 # Terminal 1: database and cache
@@ -153,9 +170,9 @@ npm.cmd run dev
 
 Open <http://localhost:3000>. You are sent to the sign-in page; sign in with one of the demo
 users (for example `ana@<your tenant domain>`). Each demo user must exist in your Entra tenant
-with the same email as in the seed data.
+with the same email as in the seed data and the configured object IDs above.
 
-**4. Check that it works**
+**5. Check that it works**
 
 | Sign in as | Expected |
 |---|---|
@@ -174,6 +191,7 @@ the only BuildingOps cookies are `authjs.*` cookies marked **HttpOnly**. No toke
 - *"We can't reach BuildingOps right now"*: the API is not running, or `API_BASE_URL` is wrong.
 - Entra error **AADSTS50011** (redirect URI mismatch): the redirect URI in step 1.2 must match exactly.
 - Entra error **AADSTS65001** (consent): grant admin consent in step 1.5.
+- Demo users always get "not invited yet": one or more `Seed:DemoEntraObjectIds:*` values are missing, wrong, or not backfilled for an existing database.
 
 ## 4. How we work with Git
 
