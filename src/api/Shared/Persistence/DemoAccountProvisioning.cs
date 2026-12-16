@@ -57,9 +57,36 @@ public static class DemoAccountProvisioning
             kvp => kvp.Value,
             StringComparer.OrdinalIgnoreCase);
 
+        if (db.Database.IsRelational())
+        {
+            await using var transaction = db.Database.CurrentTransaction is null
+                ? await db.Database.BeginTransactionAsync(ct)
+                : null;
+
+            var changed = await ApplyLinksAsync(db, linksByEmail, useConditionalUpdate: true, ct);
+
+            if (transaction is not null)
+                await transaction.CommitAsync(ct);
+
+            return changed;
+        }
+
+        return await ApplyLinksAsync(db, linksByEmail, useConditionalUpdate: false, ct);
+    }
+
+    private static async Task<int> ApplyLinksAsync(
+        AppDbContext db,
+        Dictionary<string, string> linksByEmail,
+        bool useConditionalUpdate,
+        CancellationToken ct)
+    {
         var targetEmails = linksByEmail.Keys.ToArray();
-        var accounts = await db.UserAccounts
+        var accountsQuery = useConditionalUpdate
+            ? db.UserAccounts.AsNoTracking()
+            : db.UserAccounts;
+        var accounts = await accountsQuery
             .Where(a => targetEmails.Contains(a.Email))
+            .OrderBy(a => a.Id)
             .ToListAsync(ct);
 
         var missingEmails = targetEmails.Except(accounts.Select(a => a.Email), StringComparer.OrdinalIgnoreCase).ToArray();
@@ -69,6 +96,7 @@ public static class DemoAccountProvisioning
 
         var targetIds = linksByEmail.Values.ToArray();
         var idOwnedByOtherAccount = await db.UserAccounts
+            .AsNoTracking()
             .Where(a => a.EntraObjectId != null &&
                         targetIds.Contains(a.EntraObjectId) &&
                         !targetEmails.Contains(a.Email))
@@ -81,14 +109,13 @@ public static class DemoAccountProvisioning
                 $"Object ID {first.EntraObjectId} is already linked to {first.Email}.");
         }
 
-        var changed = 0;
+        var toLink = new List<(Guid Id, string Email, string TargetObjectId, Modules.Identity.UserAccount Account)>();
         foreach (var account in accounts)
         {
             var targetObjectId = linksByEmail[account.Email];
             if (account.EntraObjectId is null)
             {
-                account.EntraObjectId = targetObjectId;
-                changed++;
+                toLink.Add((account.Id, account.Email, targetObjectId, account));
                 continue;
             }
 
@@ -97,7 +124,46 @@ public static class DemoAccountProvisioning
                     $"Refusing to overwrite existing link for {account.Email}. Existing: {account.EntraObjectId}, configured: {targetObjectId}.");
         }
 
-        if (changed > 0) await db.SaveChangesAsync(ct);
+        if (toLink.Count == 0) return 0;
+
+        var changed = 0;
+        if (useConditionalUpdate)
+        {
+            foreach (var (id, email, targetObjectId, _) in toLink)
+            {
+                var updated = await db.UserAccounts
+                    .Where(a => a.Id == id && a.EntraObjectId == null)
+                    .ExecuteUpdateAsync(
+                        setters => setters.SetProperty(a => a.EntraObjectId, targetObjectId),
+                        ct);
+
+                if (updated == 1)
+                {
+                    changed++;
+                    continue;
+                }
+
+                var currentObjectId = await db.UserAccounts
+                    .AsNoTracking()
+                    .Where(a => a.Id == id)
+                    .Select(a => a.EntraObjectId)
+                    .SingleOrDefaultAsync(ct);
+
+                if (!string.Equals(currentObjectId, targetObjectId, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException(
+                        $"Refusing to overwrite existing link for {email}. Existing: {currentObjectId}, configured: {targetObjectId}.");
+            }
+
+            return changed;
+        }
+
+        foreach (var (_, _, targetObjectId, account) in toLink)
+        {
+            account.EntraObjectId = targetObjectId;
+            changed++;
+        }
+
+        await db.SaveChangesAsync(ct);
         return changed;
     }
 }

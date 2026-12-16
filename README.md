@@ -152,6 +152,12 @@ For an existing local database seeded before these values were configured, run t
 dotnet run --project src/api -- --backfill-demo-entra-object-ids
 ```
 
+When running the full stack with Podman Compose (`podman compose up --build`), the API container does not read host user-secrets. Set `Seed__DemoEntraObjectIds__Radu`, `Seed__DemoEntraObjectIds__Mihai`, `Seed__DemoEntraObjectIds__Ioana`, and `Seed__DemoEntraObjectIds__Ana` in `.env` (see `.env.example`). For an existing Compose database seeded before those values were set, run the backfill in the API container once:
+
+```powershell
+podman compose run --rm api --backfill-demo-entra-object-ids
+```
+
 The backfill links only unlinked accounts and fails safely on duplicate/conflicting links.
 
 **4. Start everything** (three terminals, from the repository root):

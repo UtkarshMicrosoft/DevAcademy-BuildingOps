@@ -78,6 +78,35 @@ public class DemoAccountProvisioningTests
             () => DemoAccountProvisioning.ApplyConfiguredLinksAsync(db, config));
 
         Assert.Contains("Refusing to overwrite existing link", error.Message);
+
+        var unlinked = await db.UserAccounts
+            .Where(a => a.Email != "radu@example.com")
+            .ToListAsync();
+        Assert.All(unlinked, a => Assert.Null(a.EntraObjectId));
+    }
+
+    [Fact]
+    public async Task BackfillIsIdempotentWhenLinksAlreadyMatch()
+    {
+        var ids = Enumerable.Range(0, 4).Select(_ => Guid.NewGuid().ToString()).ToArray();
+        await using var db = CreateDbContext();
+        db.UserAccounts.AddRange(
+            Account("radu@example.com", entraObjectId: ids[0]),
+            Account("mihai@example.com", entraObjectId: ids[1]),
+            Account("ioana@example.com", entraObjectId: ids[2]),
+            Account("ana@example.com", entraObjectId: ids[3]));
+        await db.SaveChangesAsync();
+
+        var config = BuildConfig(new Dictionary<string, string?>
+        {
+            ["Seed:EmailDomain"] = "example.com",
+            ["Seed:DemoEntraObjectIds:Radu"] = ids[0],
+            ["Seed:DemoEntraObjectIds:Mihai"] = ids[1],
+            ["Seed:DemoEntraObjectIds:Ioana"] = ids[2],
+            ["Seed:DemoEntraObjectIds:Ana"] = ids[3],
+        });
+
+        Assert.Equal(0, await DemoAccountProvisioning.ApplyConfiguredLinksAsync(db, config));
     }
 
     private static IConfiguration BuildConfig(Dictionary<string, string?> values) =>

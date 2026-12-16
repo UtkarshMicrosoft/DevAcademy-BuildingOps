@@ -41,6 +41,11 @@ services:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ConnectionStrings__Default: "Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
       ConnectionStrings__Cache: "cache:6379"
+      # Trusted demo Entra object IDs for the API container: put them in .env (never commit it)
+      Seed__DemoEntraObjectIds__Radu: ${Seed__DemoEntraObjectIds__Radu:-}
+      Seed__DemoEntraObjectIds__Mihai: ${Seed__DemoEntraObjectIds__Mihai:-}
+      Seed__DemoEntraObjectIds__Ioana: ${Seed__DemoEntraObjectIds__Ioana:-}
+      Seed__DemoEntraObjectIds__Ana: ${Seed__DemoEntraObjectIds__Ana:-}
     ports:
       - "8080:8080"
     depends_on:
