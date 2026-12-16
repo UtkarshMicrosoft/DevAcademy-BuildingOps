@@ -136,9 +136,10 @@ which the corporate network blocks). Then fill in the rest:
 | `API_BASE_URL` | `http://localhost:5062` |
 | `APP_BASE_URL` | `http://localhost:3000` |
 
-**3. Configure trusted demo account links** (required). In Entra, open each demo user and copy the **Object ID** (not email, UPN or display name). Then set API user-secrets:
+**3. Configure trusted demo account links** (required). In Entra, open each demo user and copy the **Object ID** (not email, UPN or display name). Return to the repository root and set API user-secrets:
 
 ```powershell
+cd ../..
 dotnet user-secrets set "Seed:DemoEntraObjectIds:Radu" "<object-id-of-radu>" --project src/api
 dotnet user-secrets set "Seed:DemoEntraObjectIds:Mihai" "<object-id-of-mihai>" --project src/api
 dotnet user-secrets set "Seed:DemoEntraObjectIds:Ioana" "<object-id-of-ioana>" --project src/api

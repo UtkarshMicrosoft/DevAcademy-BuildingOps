@@ -8,6 +8,53 @@ namespace Api.UnitTests;
 public class DemoAccountProvisioningTests
 {
     [Fact]
+    public async Task BackfillNormalizesObjectIdsAndPreservesEmailDomainCasing()
+    {
+        await using var db = CreateDbContext();
+        db.UserAccounts.AddRange(
+            Account("radu@Example.com"),
+            Account("mihai@Example.com"),
+            Account("ioana@Example.com"),
+            Account("ana@Example.com"));
+        await db.SaveChangesAsync();
+
+        var objectIds = Enumerable.Range(0, 4).Select(_ => Guid.NewGuid()).ToArray();
+        var config = BuildConfig(new Dictionary<string, string?>
+        {
+            ["Seed:EmailDomain"] = "Example.com",
+            ["Seed:DemoEntraObjectIds:Radu"] = objectIds[0].ToString("B").ToUpperInvariant(),
+            ["Seed:DemoEntraObjectIds:Mihai"] = objectIds[1].ToString("N"),
+            ["Seed:DemoEntraObjectIds:Ioana"] = objectIds[2].ToString("D").ToUpperInvariant(),
+            ["Seed:DemoEntraObjectIds:Ana"] = objectIds[3].ToString("D"),
+        });
+
+        Assert.Equal(4, await DemoAccountProvisioning.ApplyConfiguredLinksAsync(db, config));
+        var accounts = await db.UserAccounts.ToDictionaryAsync(a => a.Email);
+        Assert.Equal(objectIds[0].ToString(), accounts["radu@Example.com"].EntraObjectId);
+        Assert.Equal(objectIds[1].ToString(), accounts["mihai@Example.com"].EntraObjectId);
+        Assert.Equal(objectIds[2].ToString(), accounts["ioana@Example.com"].EntraObjectId);
+        Assert.Equal(objectIds[3].ToString(), accounts["ana@Example.com"].EntraObjectId);
+    }
+
+    [Fact]
+    public void ConfigurationRejectsDuplicateObjectIdsInDifferentFormats()
+    {
+        var objectId = Guid.NewGuid();
+        var config = BuildConfig(new Dictionary<string, string?>
+        {
+            ["Seed:DemoEntraObjectIds:Radu"] = objectId.ToString("B").ToUpperInvariant(),
+            ["Seed:DemoEntraObjectIds:Mihai"] = objectId.ToString("N"),
+            ["Seed:DemoEntraObjectIds:Ioana"] = Guid.NewGuid().ToString(),
+            ["Seed:DemoEntraObjectIds:Ana"] = Guid.NewGuid().ToString(),
+        });
+
+        var error = Assert.Throws<InvalidOperationException>(
+            () => DemoAccountProvisioning.GetConfiguredDemoObjectIds(config));
+
+        Assert.Contains("duplicate object IDs", error.Message);
+    }
+
+    [Fact]
     public async Task BackfillRefusesToOverwriteDifferentExistingLink()
     {
         await using var db = CreateDbContext();

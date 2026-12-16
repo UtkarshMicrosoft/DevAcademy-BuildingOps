@@ -15,10 +15,10 @@ public static class DemoAccountProvisioning
         {
             var value = section[user];
             if (string.IsNullOrWhiteSpace(value)) continue;
-            if (!Guid.TryParse(value, out _))
+            if (!Guid.TryParse(value, out var objectId))
                 throw new InvalidOperationException(
                     $"Seed:DemoEntraObjectIds:{user} must be a valid Entra user object ID (GUID).");
-            links[user] = value;
+            links[user] = objectId.ToString();
         }
 
         if (links.Count > 0 && links.Count != DemoUsers.Length)
@@ -53,7 +53,7 @@ public static class DemoAccountProvisioning
             ?? throw new InvalidOperationException("Set Seed:EmailDomain in appsettings.json");
 
         var linksByEmail = configured.ToDictionary(
-            kvp => $"{kvp.Key}@{domain}".ToLowerInvariant(),
+            kvp => $"{kvp.Key}@{domain}",
             kvp => kvp.Value,
             StringComparer.OrdinalIgnoreCase);
 
