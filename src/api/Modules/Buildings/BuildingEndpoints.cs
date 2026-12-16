@@ -7,6 +7,7 @@ using Api.Shared.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 
 
@@ -112,7 +113,7 @@ public static class BuildingEndpoints
 
     // POST /api/v1/buildings: Administrator only 
 
-    static async Task<Created<BuildingSummary>> CreateBuilding(
+    static async Task<Results<Created<BuildingSummary>, ProblemHttpResult>> CreateBuilding(
 
         CreateBuildingRequest req, AppDbContext db, CancellationToken ct)
 
@@ -122,7 +123,15 @@ public static class BuildingEndpoints
 
         db.Buildings.Add(b);
 
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex, "IX_Buildings_Name"))
+        {
+            return Conflict("Building already exists",
+                $"A building named '{b.Name}' already exists.");
+        }
 
         return TypedResults.Created($"/api/v1/buildings/{b.Id}", new BuildingSummary(b.Id, b.Name, b.Address, 0));
 
@@ -154,7 +163,15 @@ public static class BuildingEndpoints
 
         db.Floors.Add(floor);
 
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex, "IX_Floors_BuildingId_Level"))
+        {
+            return Conflict("Floor already exists",
+                $"Level {req.Level} already exists in this building.");
+        }
 
         return TypedResults.Created($"/api/v1/buildings/{id}", new FloorDto(floor.Id, floor.Level, floor.Label, []));
 
@@ -188,12 +205,30 @@ public static class BuildingEndpoints
 
         db.Units.Add(unit);
 
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex, "IX_Units_FloorId_Number"))
+        {
+            return Conflict("Unit already exists",
+                $"Unit {number} already exists on this floor.");
+        }
 
         return TypedResults.Created($"/api/v1/buildings/{id}",
 
             new UnitDto(unit.Id, unit.Number, unit.Type, unit.AreaM2, unit.Rooms));
 
     }
+
+    private static ProblemHttpResult Conflict(string title, string detail) =>
+        TypedResults.Problem(title: title, detail: detail, statusCode: StatusCodes.Status409Conflict);
+
+    private static bool IsUniqueViolation(DbUpdateException ex, string constraintName) =>
+        ex.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: not null
+        } pg && string.Equals(pg.ConstraintName, constraintName, StringComparison.Ordinal);
 
 }

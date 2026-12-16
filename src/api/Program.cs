@@ -39,7 +39,7 @@ builder.Services.AddOpenApi();
 
 builder.Services.ConfigureHttpJsonOptions(o =>
 
-    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter())); // "Apartment" instead of 0 
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false))); // "Apartment" instead of 0 
 
 
 

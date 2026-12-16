@@ -38,7 +38,7 @@ public sealed record CreateUnitRequest
 
     [Required, StringLength(20)] public string Number { get; init; } = "";
 
-    public UnitType Type { get; init; }
+    [EnumDataType(typeof(UnitType))] public UnitType Type { get; init; }
 
     [Range(typeof(decimal), "1", "10000")] public decimal AreaM2 { get; init; }
 
