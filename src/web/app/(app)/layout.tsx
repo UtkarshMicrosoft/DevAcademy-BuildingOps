@@ -17,7 +17,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <SidebarNav />
           </Suspense>
         </div>
-        <p className="px-3 text-xs text-slate-400">DevAcademy 2026–2027 · Building Operations Platform</p>
+        <p className="px-3 text-xs text-slate-500">DevAcademy 2026–2027 · Building Operations Platform</p>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">

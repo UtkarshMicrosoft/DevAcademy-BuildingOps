@@ -34,7 +34,7 @@ export default function SignInPage({ searchParams }: { searchParams: SearchParam
             </p>
           </div>
 
-          <p className="mt-8 text-xs text-slate-400">
+          <p className="mt-8 text-xs text-slate-500">
             We never see your password. Microsoft Entra ID signs you in and tells BuildingOps who you are.
           </p>
         </div>
@@ -43,11 +43,11 @@ export default function SignInPage({ searchParams }: { searchParams: SearchParam
   );
 }
 
-const ERRORS: Record<string, string> = {
-  Configuration: "Sign-in is not set up correctly on the server. Check the AUTH_ settings in .env.local.",
-  AccessDenied: "Access was denied. If you think this is wrong, contact your building administrator.",
-  Verification: "The sign-in link is no longer valid. Please try again.",
-};
+const ERRORS = new Map<string, string>([
+  ["Configuration", "Sign-in is not set up correctly on the server. Check the AUTH_ settings in .env.local."],
+  ["AccessDenied", "Access was denied. If you think this is wrong, contact your building administrator."],
+  ["Verification", "The sign-in link is no longer valid. Please try again."],
+]);
 
 async function SignInForm({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
@@ -58,7 +58,7 @@ async function SignInForm({ searchParams }: { searchParams: SearchParams }) {
   const reason = first(params.reason);
 
   const message = error
-    ? (ERRORS[error] ?? "Sign-in did not complete. Please try again.")
+    ? (ERRORS.get(error) ?? "Sign-in did not complete. Please try again.")
     : reason === "expired"
       ? "Your session has expired. Please sign in again."
       : null;

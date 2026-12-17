@@ -49,7 +49,7 @@ export function SidebarNav() {
         );
       })}
 
-      <p className="mt-6 mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Coming soon</p>
+      <p className="mt-6 mb-1 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Coming soon</p>
       {SOON.map(({ label, icon: Icon }) => (
         <span
           key={label}
