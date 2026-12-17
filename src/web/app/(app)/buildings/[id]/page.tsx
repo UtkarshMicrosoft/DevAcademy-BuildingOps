@@ -125,7 +125,7 @@ function UnitTile({ unit, isMine }: { unit: Unit; isMine: boolean }) {
   return (
     <li className={`relative rounded-xl p-4 ${colours} ${isMine ? "ring-2 ring-emerald-500" : `ring-1 ${outline}`}`}>
       {isMine && (
-        <span className="absolute -top-2.5 right-3 rounded-full bg-emerald-500 px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm">
+        <span className="absolute -top-2.5 right-3 rounded-full bg-emerald-700 px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm">
           Your home
         </span>
       )}

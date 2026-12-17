@@ -77,11 +77,15 @@ public static class BuildingEndpoints
 
     // GET /api/v1/buildings/{id}: object-level check 
 
-    static async Task<Results<Ok<BuildingDetail>, NotFound, ForbidHttpResult>> GetBuilding(
+    internal static async Task<Results<Ok<BuildingDetail>, NotFound, ForbidHttpResult>> GetBuilding(
 
         Guid id, AppDbContext db, ClaimsPrincipal user, CancellationToken ct)
 
     {
+
+        if (!user.CanSeeBuilding(id)) return TypedResults.Forbid();
+
+
 
         var b = await db.Buildings.AsNoTracking()
 
@@ -94,8 +98,6 @@ public static class BuildingEndpoints
 
 
         if (b is null) return TypedResults.NotFound();
-
-        if (!user.CanSeeBuilding(id)) return TypedResults.Forbid();
 
 
 
@@ -113,13 +115,27 @@ public static class BuildingEndpoints
 
     // POST /api/v1/buildings: Administrator only 
 
-    static async Task<Results<Created<BuildingSummary>, ProblemHttpResult>> CreateBuilding(
+    internal static async Task<Results<Created<BuildingSummary>, ValidationProblem, ProblemHttpResult>> CreateBuilding(
 
         CreateBuildingRequest req, AppDbContext db, CancellationToken ct)
 
     {
 
-        var b = new Building { Name = req.Name.Trim(), Address = req.Address.Trim() };
+        var name = req.Name.Trim();
+
+        if (name.Length < 2)
+
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
+
+            {
+
+                [nameof(CreateBuildingRequest.Name)] = ["The field Name must be a string with a minimum length of 2."]
+
+            });
+
+
+
+        var b = new Building { Name = name, Address = req.Address.Trim() };
 
         db.Buildings.Add(b);
 
