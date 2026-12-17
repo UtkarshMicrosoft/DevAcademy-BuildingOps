@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 
 var builder = WebApplication.CreateBuilder(args);
+var runDemoAccountBackfill = args.Contains("--backfill-demo-entra-object-ids", StringComparer.OrdinalIgnoreCase);
 
 
 
@@ -39,7 +40,7 @@ builder.Services.AddOpenApi();
 
 builder.Services.ConfigureHttpJsonOptions(o =>
 
-    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter())); // "Apartment" instead of 0 
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false))); // "Apartment" instead of 0 
 
 
 
@@ -63,6 +64,11 @@ if (app.Environment.IsDevelopment())
 
 }
 
+if (runDemoAccountBackfill)
+{
+    await DemoAccountProvisioning.ApplyConfiguredLinksAsync(app.Services);
+    return;
+}
 app.UseAuthentication();                                // who are you? 
 
 app.UseAuthorization();                                 // may you do this? 

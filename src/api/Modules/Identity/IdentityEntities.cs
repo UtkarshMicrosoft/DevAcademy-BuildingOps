@@ -28,7 +28,7 @@ public sealed class UserAccount                 // the ability to sign in
 
     public required string Email { get; set; }  // must match the Entra sign-in name 
 
-    public string? EntraObjectId { get; set; }  // filled on FIRST sign-in 
+    public string? EntraObjectId { get; set; }  // filled by trusted invite/provisioning flow 
 
     public bool IsActive { get; set; } = true;  // deactivate, never delete (M1-04) 
 

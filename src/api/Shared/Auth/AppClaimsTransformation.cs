@@ -27,26 +27,9 @@ public sealed class AppClaimsTransformation(AppDbContext db) : IClaimsTransforma
 
         var account = await FindByObjectIdAsync(objectId);        // returning user
 
-        if (account is null)                                      // first sign-in of an invited user
-        {
-            var email = (result.FindFirst("preferred_username")?.Value
-                      ?? result.FindFirst(ClaimTypes.Upn)?.Value
-                      ?? result.FindFirst(ClaimTypes.Email)?.Value)?.ToLowerInvariant();
-
-            if (email is not null)
-            {
-                // Review finding 2: claim the link with ONE atomic UPDATE on an active, unlinked account.
-                // If two first sign-ins race, PostgreSQL lets only one of them change the row.
-                await db.UserAccounts
-                    .Where(a => a.Email == email && a.EntraObjectId == null && a.IsActive)
-                    .ExecuteUpdateAsync(s => s.SetProperty(a => a.EntraObjectId, objectId));
-
-                // Grant claims only if the account is now stored with THIS caller's object id
-                account = await FindByObjectIdAsync(objectId);
-            }
-        }
-
-        // Not invited, lost the race, or deactivated: no app claims, so every endpoint returns 403
+        // Account links must be pre-approved and stored with EntraObjectId by an invite flow.
+        // We do not auto-link by email/UPN claims because those claims are mutable.
+        // Not invited or deactivated: no app claims, so every endpoint returns 403.
         if (account is null || !account.IsActive) return result;
 
         var appIdentity = new ClaimsIdentity(AppIdentityType);

@@ -37,6 +37,7 @@ public static class DemoData
         var domain = config["Seed:EmailDomain"]
 
             ?? throw new InvalidOperationException("Set Seed:EmailDomain in appsettings.json");
+        var objectIds = DemoAccountProvisioning.GetConfiguredDemoObjectIds(config);
 
 
 
@@ -77,6 +78,7 @@ public static class DemoData
         {
 
             Email = $"{first.ToLowerInvariant()}@{domain}",
+            EntraObjectId = objectIds.GetValueOrDefault(first.ToLowerInvariant()),
 
             Person = new Person { FullName = first },
 
